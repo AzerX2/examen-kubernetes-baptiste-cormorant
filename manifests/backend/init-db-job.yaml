@@ -1,0 +1,29 @@
+# Crée la table items avec resources/init_db.py (monté depuis la ConfigMap init-db-script)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: init-db
+  namespace: todolist
+spec:
+  backoffLimit: 20          # réessaie tant que la base n'est pas prête
+  template:
+    metadata:
+      labels: { app: init-db }
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init-db
+          image: exam-kubernetes-backend:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "/scripts/init_db.py"]
+          envFrom:
+            - configMapRef: { name: backend-config }
+            - secretRef: { name: backend-secret }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          volumeMounts:
+            - { name: script, mountPath: /scripts, readOnly: true }
+      volumes:
+        - name: script
+          configMap: { name: init-db-script }

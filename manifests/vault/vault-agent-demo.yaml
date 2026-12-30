@@ -1,0 +1,50 @@
+# Bonus : ce pod n'a aucun mot de passe. Vault Agent s'authentifie avec son ServiceAccount
+# et écrit des identifiants SQL temporaires dans /vault/secrets/db.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vault-agent-demo
+  namespace: todolist
+  labels: { app: vault-agent-demo }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: vault-agent-demo }
+  template:
+    metadata:
+      labels: { app: vault-agent-demo }
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: "todolist"
+        vault.hashicorp.com/agent-inject-secret-db: "database/creds/ro"
+        vault.hashicorp.com/agent-inject-template-db: |
+          {{- with secret "database/creds/ro" -}}
+          export PGUSER='{{ .Data.username }}'
+          export PGPASSWORD='{{ .Data.password }}'
+          {{- end }}
+        vault.hashicorp.com/agent-requests-cpu: "20m"
+        vault.hashicorp.com/agent-requests-mem: "32Mi"
+        vault.hashicorp.com/agent-limits-cpu: "100m"
+        vault.hashicorp.com/agent-limits-mem: "96Mi"
+    spec:
+      serviceAccountName: todolist-sa
+      containers:
+        - name: app
+          image: alpine/psql:latest
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                . /vault/secrets/db
+                psql -At -c "SELECT now()::timestamp(0) || ' | ' || current_user || ' | items=' || (SELECT count(*) FROM items)"
+                sleep 60
+              done
+          env:
+            - { name: PGHOST, value: cockroachdb-public.db.svc.cluster.local }
+            - { name: PGPORT, value: "26257" }
+            - { name: PGDATABASE, value: tpkubernetes }
+            - { name: PGSSLMODE, value: require }
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 64Mi }

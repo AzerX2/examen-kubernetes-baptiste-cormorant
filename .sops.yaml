@@ -1,0 +1,6 @@
+# SOPS + age : seules les valeurs des Secrets sont chiffrées.
+# Noms, namespaces et clés restent lisibles pour la relecture du code.
+creation_rules:
+  - path_regex: \.sops\.ya?ml$
+    encrypted_regex: ^(data|stringData)$
+    age: age1kknrn5hrm8arladglwny07cnzcu0c9nf68vffrykr4dq6qt3wqasn52d87

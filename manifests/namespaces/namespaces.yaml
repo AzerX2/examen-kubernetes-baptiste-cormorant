@@ -1,0 +1,32 @@
+# Un namespace par brique
+apiVersion: v1
+kind: Namespace
+metadata: { name: todolist }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: db }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: cockroach-operator }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: monitoring }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: vault }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: cert-manager }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: ingress-nginx }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: logging }

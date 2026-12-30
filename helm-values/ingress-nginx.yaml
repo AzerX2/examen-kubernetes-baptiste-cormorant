@@ -1,0 +1,26 @@
+# Remplace "minikube addons enable ingress" + "minikube tunnel" : le contrôleur écoute sur
+# les ports 80/443 du nœud, que kind publie sur la machine (voir kind/cluster.yaml).
+controller:
+  ingressClassResource:
+    name: nginx
+    default: true
+  hostPort:
+    enabled: true
+  service:
+    type: ClusterIP
+  publishService:
+    enabled: false
+  extraArgs:
+    publish-status-address: "127.0.0.1"    # adresse affichée par "kubectl get ingress"
+  nodeSelector:
+    kubernetes.io/os: linux
+    ingress-ready: "true"
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Equal
+      effect: NoSchedule
+  updateStrategy:
+    type: Recreate                         # un seul pod peut occuper les hostPort
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }

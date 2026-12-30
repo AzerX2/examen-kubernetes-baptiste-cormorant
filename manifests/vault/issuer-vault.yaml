@@ -1,0 +1,49 @@
+# External Issuer : cert-manager fait signer les certificats par la PKI de Vault.
+# Authentification sans secret statique : cert-manager demande un token éphémère pour
+# le ServiceAccount vault-issuer et le présente à Vault (auth Kubernetes).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-issuer
+  namespace: todolist
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vault-issuer-token
+  namespace: todolist
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    resourceNames: ["vault-issuer"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vault-issuer-token
+  namespace: todolist
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vault-issuer-token
+subjects:
+  - kind: ServiceAccount
+    name: cert-manager
+    namespace: cert-manager
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: vault-issuer
+  namespace: todolist
+spec:
+  vault:
+    server: http://vault.vault.svc.cluster.local:8200
+    path: pki/sign/app-localhost
+    auth:
+      kubernetes:
+        role: cert-manager
+        mountPath: /v1/auth/kubernetes
+        serviceAccountRef:
+          name: vault-issuer

@@ -1,0 +1,52 @@
+# Configuration non sensible du backend
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: todolist
+  labels: { app: backend }
+data:
+  APP_NAME: "tp-kubernetes-backend"
+  APP_VERSION: "1.0.0"
+  DB_HOST: "cockroachdb-public.db.svc.cluster.local"   # FQDN : la base est dans un autre namespace
+  DB_PORT: "26257"
+  DB_NAME: "tpkubernetes"
+  PGSSLMODE: "require"      # lu par libpq (psycopg2) : connexion chiffrée obligatoire
+  PGCONNECT_TIMEOUT: "3"    # évite de bloquer /health si la base ne répond plus du tout
+---
+# Format des logs Uvicorn attendu par le parser uvicorn_access (phase 5)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-logging
+  namespace: todolist
+  labels: { app: backend }
+data:
+  log-config.json: |
+    {
+      "version": 1,
+      "disable_existing_loggers": false,
+      "formatters": {
+        "default": {
+          "()": "uvicorn.logging.DefaultFormatter",
+          "fmt": "%(asctime)s %(levelname)s: %(message)s",
+          "datefmt": "%Y-%m-%d %H:%M:%S",
+          "use_colors": false
+        },
+        "access": {
+          "()": "uvicorn.logging.AccessFormatter",
+          "fmt": "%(asctime)s %(levelname)s: %(client_addr)s - \"%(request_line)s\" %(status_code)s",
+          "datefmt": "%Y-%m-%d %H:%M:%S",
+          "use_colors": false
+        }
+      },
+      "handlers": {
+        "default": { "class": "logging.StreamHandler", "formatter": "default", "stream": "ext://sys.stderr" },
+        "access": { "class": "logging.StreamHandler", "formatter": "access", "stream": "ext://sys.stdout" }
+      },
+      "loggers": {
+        "uvicorn": { "handlers": ["default"], "level": "INFO", "propagate": false },
+        "uvicorn.error": { "level": "INFO" },
+        "uvicorn.access": { "handlers": ["access"], "level": "INFO", "propagate": false }
+      }
+    }

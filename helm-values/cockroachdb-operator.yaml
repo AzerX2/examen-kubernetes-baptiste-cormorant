@@ -1,0 +1,7 @@
+# CockroachDB Operator (GA, API crdb.cockroachlabs.com/v1beta1)
+numReplicas: 1            # 3 par défaut : inutile sur un cluster local
+cloudRegion: local        # doit correspondre à regions[].code du CrdbCluster
+watchNamespaces: db       # l'operator ne s'occupe que du namespace db
+resources:                # défaut : 1 Go demandé, 4 Go de limite
+  requests: { cpu: 50m, memory: 96Mi }
+  limits: { cpu: 500m, memory: 384Mi }

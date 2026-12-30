@@ -1,0 +1,33 @@
+# Release "prometheus" -> services prometheus-grafana, prometheus-kube-prometheus-prometheus...
+prometheus:
+  prometheusSpec:
+    # Découvre les ServiceMonitor / PrometheusRule de tous les namespaces, même sans
+    # le label "release: prometheus" exigé par défaut.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    scrapeInterval: 30s
+    retention: 2d
+    resources:
+      requests: { cpu: 100m, memory: 300Mi }
+      limits: { cpu: "1", memory: 1Gi }
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { cpu: 100m, memory: 128Mi }
+grafana:
+  # Pas de mot de passe ici : le chart en génère un, stocké dans le Secret prometheus-grafana.
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: ALL      # charge toute ConfigMap portant le label grafana_dashboard=1
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+# Composants du control plane : ils n'écoutent que sur 127.0.0.1 dans un cluster kind.
+# Leurs cibles seraient toujours DOWN et déclencheraient de fausses alertes.
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }

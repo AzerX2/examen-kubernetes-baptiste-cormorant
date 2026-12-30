@@ -1,0 +1,13 @@
+# Fins de ligne LF : ces fichiers sont exécutés ou montés dans des conteneurs Linux
+* text=auto
+*.sh       text eol=lf
+*.py       text eol=lf
+*.yaml     text eol=lf
+*.yml      text eol=lf
+*.tf       text eol=lf
+*.hcl      text eol=lf
+*.conf     text eol=lf
+*.template text eol=lf
+*.json     text eol=lf
+Dockerfile text eol=lf
+*.png      binary

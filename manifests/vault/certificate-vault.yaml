@@ -1,0 +1,47 @@
+# Bonus : certificat signé par la PKI de Vault
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: app-localhost-vault-tls
+  namespace: todolist
+spec:
+  secretName: app-localhost-vault-tls
+  commonName: app.localhost
+  dnsNames: [app.localhost, pki.app.localhost]
+  duration: 720h           # 30 jours : maximum du rôle Vault
+  renewBefore: 240h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages: [server auth, digital signature]
+  issuerRef:
+    name: vault-issuer
+    kind: Issuer
+    group: cert-manager.io
+---
+# Même application, servie avec le certificat Vault : https://pki.app.localhost
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: todolist-vault-pki
+  namespace: todolist
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [pki.app.localhost]
+      secretName: app-localhost-vault-tls
+  rules:
+    - host: pki.app.localhost
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service: { name: backend, port: { number: 8000 } }
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: frontend, port: { number: 80 } }

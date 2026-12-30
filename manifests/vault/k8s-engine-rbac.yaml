@@ -1,0 +1,56 @@
+# Moteur de secrets "kubernetes" : identité en lecture seule dont Vault délivre des
+# tokens temporaires, et droit pour Vault de créer ces tokens.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: todolist-viewer
+  namespace: todolist
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: todolist-viewer
+  namespace: todolist
+rules:
+  - apiGroups: ["", "apps"]
+    resources: ["pods", "services", "deployments"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: todolist-viewer
+  namespace: todolist
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: todolist-viewer
+subjects:
+  - kind: ServiceAccount
+    name: todolist-viewer
+    namespace: todolist
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vault-token-creator
+  namespace: todolist
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    resourceNames: ["todolist-viewer"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vault-token-creator
+  namespace: todolist
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vault-token-creator
+subjects:
+  - kind: ServiceAccount
+    name: vault
+    namespace: vault

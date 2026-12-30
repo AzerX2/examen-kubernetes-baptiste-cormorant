@@ -1,0 +1,61 @@
+# Ressource CrdbCluster (CRD CockroachDB) : 3 nœuds, TLS, un PVC par nœud.
+k8s:
+  fullnameOverride: cockroachdb
+cockroachdb:
+  tls:
+    enabled: true
+    selfSigner:           # CA + certificats nœuds/clients générés et renouvelés automatiquement
+      enabled: true
+  crdbCluster:
+    image:
+      name: cockroachdb/cockroach:v26.4.3
+    regions:
+      - code: local
+        nodes: 3          # minimum pour le consensus Raft (tolère la perte d'un nœud)
+        cloudProvider: ""
+        namespace: db
+    # Base, comptes SQL et réglage SERIAL : script lu dans le Secret chiffré
+    postInitSQL:
+      secretRef:
+        name: cockroachdb-credentials
+        key: init.sql
+    clusterSettings:
+      diagnostics.reporting.enabled: "false"
+    dataStore:
+      volumeClaimTemplate:
+        metadata:
+          name: datadir
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 2Gi
+          volumeMode: Filesystem
+    startFlags:
+      upsert:             # mémoire réduite : cluster local
+        - --cache=64MiB
+        - --max-sql-memory=96MiB
+    podTemplate:
+      metadata:
+        labels:
+          app.kubernetes.io/component: cockroachdb
+      spec:
+        containers:
+          - name: cockroachdb
+            resources:
+              requests: { cpu: 100m, memory: 384Mi }
+              limits: { cpu: "1", memory: 1Gi }
+        # Par défaut l'operator exige un pod par nœud Kubernetes (anti-affinité obligatoire) :
+        # 2 pods sur 3 resteraient Pending sur un cluster local à un nœud. La règle devient
+        # "préférée" : les pods se répartissent dès qu'il y a plusieurs nœuds.
+        affinity:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution: []
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/component: cockroachdb
+        topologySpreadConstraints: []

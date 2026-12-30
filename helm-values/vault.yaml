@@ -1,0 +1,13 @@
+# Vault en mode dev (demandé par le sujet) : déverrouillé, en mémoire, token root = "root".
+server:
+  dev:
+    enabled: true
+    devRootToken: root
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+injector:                # bonus : injecte des identifiants dynamiques dans les pods annotés
+  enabled: true
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { cpu: 250m, memory: 128Mi }

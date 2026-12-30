@@ -1,0 +1,19 @@
+# Cluster kind de l'examen (équivalent local de Minikube).
+#  - les ports 80/443 du nœud sont publiés sur la machine : https://app.localhost
+#    répond directement, sans "minikube tunnel" ;
+#  - le label ingress-ready=true désigne le nœud qui porte ces ports ;
+#  - les labels topology.* sont exigés par l'operator CockroachDB (localité des nœuds).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: todolist
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true,topology.kubernetes.io/region=local,topology.kubernetes.io/zone=local-a"
+    extraPortMappings:
+      - { containerPort: 80, hostPort: 80, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 443, hostPort: 443, listenAddress: "127.0.0.1", protocol: TCP }

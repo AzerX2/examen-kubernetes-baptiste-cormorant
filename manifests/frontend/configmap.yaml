@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: todolist
+  labels: { app: frontend }
+data:
+  VITE_API_BASE_URL: ""                 # vide : le navigateur appelle /api en relatif
+  BACKEND_URL: "http://backend:8000"    # injecté dans la conf Nginx par docker-entrypoint.sh

@@ -1,0 +1,21 @@
+# Certificat voulu pour app.localhost. cert-manager crée et renouvelle le Secret TLS.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: app-localhost-tls
+  namespace: todolist
+spec:
+  secretName: app-localhost-tls
+  commonName: app.localhost
+  dnsNames: [app.localhost]
+  duration: 2160h          # 90 jours
+  renewBefore: 360h        # renouvelé 15 jours avant l'expiration
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages: [server auth, digital signature]
+  issuerRef:
+    name: selfsigned-issuer
+    kind: Issuer
+    group: cert-manager.io

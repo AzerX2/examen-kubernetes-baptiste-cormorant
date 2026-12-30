@@ -1,0 +1,13 @@
+# Complément de resources/values-fluentbit.yaml pour kind.
+# kind utilise containerd : ses fichiers de logs ont un en-tête (date, stdout) en plus.
+# Le parser "cri" de Fluent Bit le retire avant les parsers du sujet.
+config:
+  inputs: |
+    [INPUT]
+        Name              tail
+        Path              /var/log/containers/*.log
+        Tag               kube.*
+        DB                /var/log/flb_kube.db
+        Mem_Buf_Limit     50MB
+        Skip_Long_Lines   On
+        multiline.parser  cri
